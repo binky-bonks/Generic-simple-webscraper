@@ -1,26 +1,35 @@
+import time
 import requests
 from bs4 import BeautifulSoup
 import pandas as pd
 
-r = requests.get("https://quotes.toscrape.com")
-soup = BeautifulSoup(r.text, "html.parser")
-print(soup)
+web_url="https://quotes.toscrape.com"
+current_url = web_url
+
 
 data_scraped = []
 
-quote_boxes = soup.find_all("div", class_="quote")
-#ran a loop to save scraped data in the data_scraped list
-for box in quote_boxes:
-    quote_text = box.find("span", class_="text").text
-    author_name = box.find("small", class_="author").text
+while current_url:
+    web_page = requests.get(current_url) 
+    soup = BeautifulSoup(web_page.text, "html.parser")
 
-    data_scraped.append({
-         "Quote" : quote_text,
-         "Author": author_name
+    quote_box = soup.find_all("div", class_="quote")
+    for box in quote_box:
+        quote = box.find("span", class_="text").text
+        author_name = box.find("small", class_="author").text
+
+        data_scraped.append({
+            "Quote":quote,
+            "Author Name":author_name
         })
-#used panda to showcase the scraped data in an organized manner
+
+        try:
+            current_url = web_url +  soup.select_one("li.next a").get("href")  
+            time.sleep(1)
+        except (AttributeError, TypeError):
+            current_url = None
+
 df = pd.DataFrame(data_scraped)
 pd.set_option("display.max_colwidth", None)
-print(df)
-#made it a csv file for convenience to extract data(?)
+print(f"\nSuccessfully collected {len(df)} quotes across all pages!")
 df.to_csv("quotes.csv", index=False)
